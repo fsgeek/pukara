@@ -23,3 +23,6 @@ build/
 
 # Watch targets hold credentials too
 config/watch.ini
+
+# Scratch; never committed
+tmp/
