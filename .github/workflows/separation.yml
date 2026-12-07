@@ -112,4 +112,12 @@ jobs:
 
       - name: Run tests
         working-directory: pukara
+        # tests/test_data_opacity.py defaults to a LAN address a hosted
+        # runner cannot route to; the connection hangs ~12 minutes before
+        # the test skips. Point it at a port that refuses at once. The two
+        # opacity tests SKIP here either way: CI has no database, and says
+        # nothing about what is stored. That question belongs to
+        # `python -m pukara.watch`, which fails when it cannot look.
+        env:
+          YANANTIN_ARANGO_HOST: http://127.0.0.1:9
         run: uv run pytest tests/ -v
