@@ -26,3 +26,8 @@ config/watch.ini
 
 # Scratch; never committed
 tmp/
+
+# Hook catch log and other run logs
+logs/
+# Per-user Claude Code settings
+.claude/settings.local.json
