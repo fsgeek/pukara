@@ -1,9 +1,35 @@
 # CLAUDE.md — Pukara
 
-Pukara is Quechua for fortress. This project is the security boundary
-between AI agents and the Apacheta tensor database. Agents reach the
-database only through Pukara. The boundary is filesystem access, not
-code isolation — agents can't reach this project directory.
+Pukara is Quechua for fortress. This project is *meant to be* the
+security boundary between AI agents and the Apacheta tensor database.
+
+## Deployed State (verified 2026-12-06) — read this first
+
+**The fortress is built and nobody walks through it.** As of this date:
+
+- No Pukara process runs anywhere. No service unit, no listener.
+- No code outside this repo imports `pukara`. The only callers of
+  `ApachetaGatewayClient` are willay (last commit 2026-06-04) and
+  yanantin's awaq (2026-02-23), both pointing at a `127.0.0.1:8000`
+  that is not there.
+- The live writers (hamutay's doors) reach ArangoDB in-process through
+  `yanantin.apacheta.connect(tier="app")`, holding the `apacheta_app`
+  credentials themselves.
+- Every live path constructs a `TransparentObfuscator`. `SchemaMap` in
+  this repo is the only opaque implementation of yanantin's
+  `StorageObfuscator` contract, and it is used only by Pukara's own
+  app factory. Live storage therefore carries cleartext labels.
+- The `arango-apacheta` container publishes 8529 on all interfaces.
+- Agents can reach this directory. Filesystem isolation is not in force.
+
+The intended design (Tony, 2026-12-06) is **App ↔ (Pukara ↔ Database)**:
+gateway and database bundled in one container, database port
+unpublished, so that no agent *can* take the shorter path. That
+container has never been built. Until it is, every claim below about
+"the only door" describes intent, not fact. Do not repeat it as fact.
+
+If you change the deployed state, change this section in the same
+commit.
 
 ## Where You Are
 

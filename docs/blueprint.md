@@ -2,13 +2,21 @@
 
 *Not a tensor. A map of what exists and what doesn't.*
 
-*Last updated: 2026-05-16*
+*Last updated: 2026-12-06*
+
+## What Is Deployed
+
+Nothing. The code below exists and its tests pass; no process runs it and
+no live caller uses it. Live writers go in-process through
+`yanantin.apacheta.connect()` with a `TransparentObfuscator`. See
+"Deployed State" in `CLAUDE.md` for the verified particulars. The
+"What Connects" diagram below is the design, not the running system.
 
 ## What Exists
 
 ### Gateway (src/pukara/)
 
-12 Python files, 2 classes, 36 HTTP endpoints.
+13 Python files, 40 HTTP endpoints.
 
 | File | What it does |
 |------|-------------|
@@ -22,14 +30,20 @@
 | `routes/read.py` | GET endpoints — list tensors, get tensor, get strand, get entity. |
 | `routes/query.py` | GET query endpoints across the epistemic, lineage, and provenance categories. |
 | `routes/meta.py` | health, version, counts. |
+| `routes/llika.py` | Graph verbs `/llika/{link,walk,neighbors,get}` (yanantin#10 slice 1). Backend dependency is typed `Backend = Any`; yanantin's `GraphBackend` protocol now exists (`yanantin/apacheta/interface/graph.py`) and the alias has not yet been tightened to it. |
 
 ### Tests (tests/)
 
-| File | Tests | Author |
+| File | Test functions | Author |
 |------|-------|--------|
 | `test_gateway.py` | 15 | Builder (T12 session — violation acknowledged) |
-| `test_gateway_independent.py` | 131 | Independent Sonnet agent |
-| **Total** | **146** | |
+| `test_gateway_independent.py` | 130 | Independent Sonnet agent |
+| `test_schema_map.py` | 21 | |
+| `test_startup_failure.py` | 4 | |
+| `test_data_opacity.py` | 3 | |
+| **Total** | **173** | |
+
+Suite on 2026-12-06: 175 passed, 2 skipped (parametrized cases included).
 
 ### CI (.github/workflows/separation.yml)
 
@@ -61,7 +75,8 @@ ArangoDBBackend (lives in yanantin)
   │ apacheta_app user (least privilege, rw on apacheta db only)
   │   ↓ python-arango
   │
-ArangoDB (192.168.111.125:8529)
+ArangoDB (container `arango-apacheta`, port 8529; the config template
+  │ still carries the old LAN address 192.168.111.125)
   │ apacheta database
   │ 8 collections: tensors, composition_edges, corrections,
   │   dissents, negations, bootstraps, evolutions, entities
@@ -71,6 +86,7 @@ ArangoDB (192.168.111.125:8529)
 
 | Gap | What it would be |
 |-----|-----------------|
+| **Deployment** | The gateway is not running and is not in any caller's path. The intended shape is gateway + database in one container with the database port unpublished (App ↔ (Pukara ↔ Database)). No Dockerfile, no compose file, no unit exists. This gap makes every other row moot until it closes. |
 | **Content obfuscation** | `SchemaMap` hides collection and field names, not values. A reader of the raw documents still sees the data. Real content protection requires designing around ArangoDB's indexing constraint — order-preserving encryption, application-level encrypt/decrypt, or encrypted search. Declared loss, not a hidden one. |
 | **Identifier obfuscation** | The original "decoder ring" idea — translating agent-side record UUIDs to storage-side UUIDs so a DB-side adversary can't correlate agent-known IDs with stored rows. Not implemented. Different threat surface from `SchemaMap`, which addresses schema-shape inference. |
 | **Red-bar tests** | Pukara has no structural invariant tests. Yanantin has them for least-privilege, immutability, provenance, monotonicity. Pukara should have them for: gateway is the only entry point, `SchemaMap` is applied to every collection/field crossing the boundary, no direct backend access exposed. |
