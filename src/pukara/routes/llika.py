@@ -19,12 +19,12 @@ the verbs.
 
 from __future__ import annotations
 
-from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
+from yanantin.apacheta.interface.graph import GraphBackend
 from yanantin.apacheta.models import ProvenanceEnvelope
 from yanantin.apacheta.models.composition import RelationType
 
@@ -32,15 +32,12 @@ from pukara.deps import get_backend
 
 router = APIRouter(prefix="/api/v1/llika", tags=["llika"])
 
-# The live backend (ArangoDBBackend) satisfies the GraphBackend capability
-# — link/walk/neighbors/get_record — which is deliberately NOT on the
-# public ApachetaInterface catalog (see module docstring + the contract).
-# That protocol is built yanantin-side; until it is importable here, the
-# dependency is typed `Backend = Any` so the routes type-check against the
-# contract's verb signatures without falsely claiming they live on
-# ApachetaInterface. This alias tightens to the real GraphBackend protocol
-# once yanantin lands it. The looseness is named, not hidden.
-Backend = Any
+# The graph verbs — link/walk/neighbors/get_record — are deliberately NOT
+# on the public ApachetaInterface catalog (see module docstring + the
+# contract). They live on yanantin's GraphBackend protocol, which the live
+# ArangoDBBackend satisfies. The routes depend on that protocol and nothing
+# wider.
+Backend = GraphBackend
 
 
 # ── Request bodies (the wire contract) ────────────────────────────
