@@ -16,7 +16,7 @@ no live caller uses it. Live writers go in-process through
 
 ### Gateway (src/pukara/)
 
-13 Python files, 40 HTTP endpoints.
+14 Python files, 40 HTTP endpoints.
 
 | File | What it does |
 |------|-------------|
@@ -30,7 +30,8 @@ no live caller uses it. Live writers go in-process through
 | `routes/read.py` | GET endpoints — list tensors, get tensor, get strand, get entity. |
 | `routes/query.py` | GET query endpoints across the epistemic, lineage, and provenance categories. |
 | `routes/meta.py` | health, version, counts. |
-| `routes/llika.py` | Graph verbs `/llika/{link,walk,neighbors,get}` (yanantin#10 slice 1). Backend dependency is typed `Backend = Any`; yanantin's `GraphBackend` protocol now exists (`yanantin/apacheta/interface/graph.py`) and the alias has not yet been tightened to it. |
+| `routes/llika.py` | Graph verbs `/llika/{link,walk,neighbors,get}` (yanantin#10 slice 1). Routes depend on yanantin's `GraphBackend` protocol (`yanantin/apacheta/interface/graph.py`), nothing wider. |
+| `watch.py` | The watch (`python -m pukara.watch`): logs in to each target database as a reader and reports whether collection and field labels are cleartext. Checks what is stored, not what the code says. Reads attribute names only. Unknown is not green. Its docstring lists what a pass does not mean. Not yet scheduled; no credentials issued; never run against live data. No tests yet (another hand's to write). |
 
 ### Tests (tests/)
 

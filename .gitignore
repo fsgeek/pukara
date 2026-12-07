@@ -20,3 +20,6 @@ build/
 
 # Codex
 .serena/
+
+# Watch targets hold credentials too
+config/watch.ini
