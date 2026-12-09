@@ -39,6 +39,13 @@ list is from Codex's adversarial review, 2026-12-06):
     - It examines what is stored, not what the next write will store.
     - Nothing here notices that the watch did not run.
 
+A scan is one request, sent once. The server is told to abandon it at the
+same deadline the client uses (AQL max_runtime), so a scan the watch has
+given up on does not keep running against someone else's database. The
+first live run (2026-12-09, 24.7M documents) used the driver's defaults:
+it timed out at 60 seconds, the driver silently re-sent the query, and a
+copy was still executing after the watch had exited.
+
 It never retrieves a stored value: the only query returns attribute names.
 
 Usage:
@@ -53,6 +60,7 @@ watch.ini has one section per target:
     password = <its password>
     sample = 0        ; optional: scan only this many documents per
                       ; collection. Non-zero makes the target PARTIAL.
+    timeout = 900     ; optional: seconds allowed per collection scan.
 """
 
 from __future__ import annotations
@@ -81,6 +89,8 @@ _BUILTIN_SYSTEM = frozenset({
     "_frontend", "_graphs", "_jobs", "_pregel_queries", "_queues",
     "_statistics", "_statistics15", "_statisticsRaw", "_users",
 })
+
+DEFAULT_TIMEOUT = 900
 
 # Attribute names only; no stored value leaves the server.
 _KEYS_FULL_AQL = """
@@ -128,13 +138,24 @@ class TargetReport:
 
 
 def check_target(
-    name: str, url: str, database: str, username: str, password: str, sample: int = 0
+    name: str,
+    url: str,
+    database: str,
+    username: str,
+    password: str,
+    sample: int = 0,
+    timeout: int = DEFAULT_TIMEOUT,
 ) -> TargetReport:
     report = TargetReport(name=name, where=f"{url} db={database}", partial=sample > 0)
     try:
         from arango import ArangoClient
+        from arango.http import DefaultHTTPClient
 
-        db = ArangoClient(hosts=url).db(database, username=username, password=password)
+        # One attempt, no silent re-send: a retried scan is a second scan.
+        http = DefaultHTTPClient(request_timeout=timeout + 30, retry_attempts=1)
+        db = ArangoClient(hosts=url, http_client=http).db(
+            database, username=username, password=password
+        )
         listing = sorted(db.collections(), key=lambda c: c["name"])
         for entry in listing:
             collection = entry["name"]
@@ -145,10 +166,16 @@ def check_target(
                 report.cleartext_collections.append(collection)
             if sample > 0:
                 cursor = db.aql.execute(
-                    _KEYS_SAMPLE_AQL, bind_vars={"@collection": collection, "sample": sample}
+                    _KEYS_SAMPLE_AQL,
+                    bind_vars={"@collection": collection, "sample": sample},
+                    max_runtime=timeout,
                 )
             else:
-                cursor = db.aql.execute(_KEYS_FULL_AQL, bind_vars={"@collection": collection})
+                cursor = db.aql.execute(
+                    _KEYS_FULL_AQL,
+                    bind_vars={"@collection": collection},
+                    max_runtime=timeout,
+                )
             keys = [k for k in cursor if k not in _METADATA_KEYS]
             report.fields += len(keys)
             clear = sorted(k for k in keys if not field_is_opaque(k))
@@ -209,6 +236,7 @@ def main(argv: list[str]) -> int:
             report = check_target(
                 section, s["url"], s["database"], s["username"], s["password"],
                 sample=int(s.get("sample", "0")),
+                timeout=int(s.get("timeout", str(DEFAULT_TIMEOUT))),
             )
         except (KeyError, ValueError) as bad:
             report = TargetReport(name=section, error=f"watch.ini: {bad!r}")
