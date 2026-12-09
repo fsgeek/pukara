@@ -7,7 +7,7 @@
 # Application access uses a dedicated user with rw on its database only.
 
 [arango]
-host = http://192.168.111.125:8529
+host = http://127.0.0.1:8529
 database = apacheta
 username = apacheta_app
 password =

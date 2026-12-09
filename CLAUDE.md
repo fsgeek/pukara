@@ -19,7 +19,9 @@ security boundary between AI agents and the Apacheta tensor database.
   this repo is the only opaque implementation of yanantin's
   `StorageObfuscator` contract, and it is used only by Pukara's own
   app factory. Live storage therefore carries cleartext labels.
-- The `arango-apacheta` container publishes 8529 on all interfaces.
+- The `arango-apacheta` container published 8529 on all interfaces on
+  12-06. The other three ArangoDB servers were bound to loopback by
+  12-09; hamut'ay is doing the same for this one.
 - Agents can reach this directory. Filesystem isolation is not in force.
 
 The intended design (Tony, 2026-12-06) is **App ↔ (Pukara ↔ Database)**:
@@ -114,6 +116,14 @@ uv run python -m pukara
 Copy `config/pukara.ini.template` and fill in the password for
 the `apacheta_app` user. Never use root.
 
-ArangoDB is at 192.168.111.125:8529. The application user is
-`apacheta_app`. The password is in the deployed config, not in
-version control.
+ArangoDB (container `arango-apacheta`) is at 127.0.0.1:8529 on
+WAM-THREADRIPPER; hamut'ay is binding it to loopback only (asked
+2026-12-09). The application user is `apacheta_app`. As of 2026-12-09
+the password in the local `config/pukara.ini` no longer authenticates
+(HTTP 401; why was not established), so this checkout cannot read
+Apacheta at all. A deployed gateway gets its own credential from
+hamut'ay's seat; do not go looking for one.
+
+`config/watch.ini` (gitignored, 0600) holds the watch's read-only
+accounts. Each is issued by the database's own steward and registered
+in that project's records; never borrow another project's reader.

@@ -31,7 +31,7 @@ no live caller uses it. Live writers go in-process through
 | `routes/query.py` | GET query endpoints across the epistemic, lineage, and provenance categories. |
 | `routes/meta.py` | health, version, counts. |
 | `routes/llika.py` | Graph verbs `/llika/{link,walk,neighbors,get}` (yanantin#10 slice 1). Routes depend on yanantin's `GraphBackend` protocol (`yanantin/apacheta/interface/graph.py`), nothing wider. |
-| `watch.py` | The watch (`python -m pukara.watch`): logs in to each target database as a reader and reports whether collection and field labels are cleartext. Checks what is stored, not what the code says. Reads attribute names only. Unknown is not green. Its docstring lists what a pass does not mean. Not yet scheduled; no credentials issued; never run against live data. No tests yet (another hand's to write). |
+| `watch.py` | The watch (`python -m pukara.watch`): logs in to each target database as a reader and reports whether collection and field labels are cleartext. Checks what is stored, not what the code says. Reads attribute names only. Unknown is not green. Its docstring lists what a pass does not mean. First live run 2026-12-09 against yanantin's `objects` database with the account yanantin issued: CLEARTEXT, as expected. Not yet scheduled, and still run from this machine, where an agent could silence it. No account on `apacheta`. No tests yet (another hand's to write). |
 
 ### Tests (tests/)
 
@@ -76,8 +76,7 @@ ArangoDBBackend (lives in yanantin)
   │ apacheta_app user (least privilege, rw on apacheta db only)
   │   ↓ python-arango
   │
-ArangoDB (container `arango-apacheta`, port 8529; the config template
-  │ still carries the old LAN address 192.168.111.125)
+ArangoDB (container `arango-apacheta`, 127.0.0.1:8529)
   │ apacheta database
   │ 8 collections: tensors, composition_edges, corrections,
   │   dissents, negations, bootstraps, evolutions, entities
