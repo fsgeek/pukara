@@ -76,16 +76,21 @@ def arango_db():
     """Connect to the production ArangoDB. Skip if unavailable."""
     try:
         from arango import ArangoClient
+        from arango.http import DefaultHTTPClient
     except ImportError:
         pytest.skip("python-arango not installed")
 
-    host = os.environ.get("YANANTIN_ARANGO_HOST", "http://192.168.111.125:8529")
+    host = os.environ.get("YANANTIN_ARANGO_HOST", "http://127.0.0.1:8529")
     db_name = os.environ.get("YANANTIN_ARANGO_DB", "apacheta")
     username = os.environ.get("YANANTIN_ARANGO_USER", "apacheta_app")
     password = os.environ.get("YANANTIN_ARANGO_PASSWORD", "")
 
     try:
-        client = ArangoClient(hosts=host)
+        client = ArangoClient(
+            hosts=host,
+            resolver_max_tries=host.count(",") + 1,  # One attempt per host.
+            http_client=DefaultHTTPClient(request_timeout=2, retry_attempts=0),
+        )
         db = client.db(db_name, username=username, password=password)
         db.collections()  # verify connection
         yield db
