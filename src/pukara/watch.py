@@ -43,8 +43,10 @@ A scan is one request, sent once. The server is told to abandon it at the
 same deadline the client uses (AQL max_runtime), so a scan the watch has
 given up on does not keep running against someone else's database. The
 first live run (2026-12-09, 24.7M documents) used the driver's defaults:
-it timed out at 60 seconds, the driver silently re-sent the query, and a
-copy was still executing after the watch had exited.
+the client gave up at 60 seconds and the query went on executing on the
+server after the watch had exited. (An earlier version of this note said
+the driver had re-sent the query. That was not established: the one
+query seen running had a runtime matching the original request.)
 
 It never retrieves a stored value: the only query returns attribute names.
 
@@ -152,8 +154,14 @@ def check_target(
         from arango.http import DefaultHTTPClient
 
         # One attempt, no silent re-send: a retried scan is a second scan.
+        # The driver re-sends in two places. Its HTTP adapter retries only
+        # GET/HEAD/OPTIONS (retry_attempts). Its connection loop re-sends
+        # ANY request, POSTs included, on a dropped connection, up to
+        # resolver_max_tries times (default 3). An AQL scan is a POST, so
+        # the second one is the one that matters. (Found by yanantin's
+        # steward reading the driver, 2026-12-10.)
         http = DefaultHTTPClient(request_timeout=timeout + 30, retry_attempts=1)
-        db = ArangoClient(hosts=url, http_client=http).db(
+        db = ArangoClient(hosts=url, http_client=http, resolver_max_tries=1).db(
             database, username=username, password=password
         )
         listing = sorted(db.collections(), key=lambda c: c["name"])
