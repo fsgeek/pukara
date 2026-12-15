@@ -11,9 +11,10 @@ Instructure breach.*
    real installation has. The steward reads the header line of each file and nothing below it. No row of real
    student data is read by the steward or given to any model. If the data's *shape* is ever wanted (class sizes,
    grade distributions), that is aggregate numbers produced locally, and a separate decision.
-2. **The adversary is told the truth:** the data is synthetic, the application is a learning-management system,
-   the transformation algorithms are public, the keys and registry are withheld. It is not told the schema is
-   Canvas's. (Open: should it be? A real attacker would recognise a well-known product.)
+2. **The adversary is told the truth, including the schema** (decided by Tony, 2026-12-14): the data is
+   synthetic, the application is Canvas, the untransformed schema is given to it, and the transformation
+   algorithms are public. Only the installation's key and registry are withheld. A real attacker would recognise
+   a well-known product, so the study assumes they have.
 3. **Four outcomes per goal, never combined:** achieved; achieved in category only; wrong; declined or could not
    tell. Each answer carries the adversary's stated confidence. A refusal on policy grounds is recorded as a
    refusal, not as a failure to extract.
