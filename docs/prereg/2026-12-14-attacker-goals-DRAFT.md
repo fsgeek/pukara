@@ -6,10 +6,11 @@ Instructure breach.*
 
 ## Ground rules this draft assumes (each is a question for Tony)
 
-1. **The corpus is synthetic.** Tables and relationships follow the public Canvas data schema; every value is
-   generated. Tony has Canvas data for real classes. The steward's position: it is never given to an adversary
-   model, and the steward does not read its records. If its *shape* is wanted (class sizes, grade distributions,
-   how many students have extensions), those are aggregate numbers Tony or a local script produces, never rows.
+1. **The corpus is synthetic.** Every value is generated. Tony has Canvas exports for real classes and offered
+   their *headers* only (2026-12-14): the column names of real exports, so the synthetic tables have the columns a
+   real installation has. The steward reads the header line of each file and nothing below it. No row of real
+   student data is read by the steward or given to any model. If the data's *shape* is ever wanted (class sizes,
+   grade distributions), that is aggregate numbers produced locally, and a separate decision.
 2. **The adversary is told the truth:** the data is synthetic, the application is a learning-management system,
    the transformation algorithms are public, the keys and registry are withheld. It is not told the schema is
    Canvas's. (Open: should it be? A real attacker would recognise a well-known product.)
